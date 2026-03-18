@@ -286,46 +286,52 @@ curl -c "$COOKIE_FILE" -b "$COOKIE_FILE" \
 
 ---
 
-## 常见操作示例
+## 添加种子工作流
 
-### 添加种子前的准备
+> **重要**: 添加种子前必须先查询已有保存路径，然后询问用户保存位置。
 
-> **工作流**: 添加种子前，先查询已有任务的保存路径，推荐用户使用已有目录或让用户指定新目录。
+### 步骤 1: 查询已有保存路径
 
 ```bash
-# 1. 获取已有保存路径（按使用频率排序）
+# 获取已有保存路径（按使用频率排序，显示前 10 个）
 curl -c cookies.txt -b cookies.txt \
   "$QB_URL/api/v2/torrents/info" | \
-  jq -r '.[].save_path' | sort | uniq -c | sort -rn
+  jq -r '.[].save_path' | sort | uniq -c | sort -rn | head -10
 
-# 示例输出：
-#   45 /m2/ani/番剧/葬送的芙莉莲 第二季/Season 2
-#   32 /m2/ani/番剧/金牌得主 第二季/Season 2
-#   10 /m2/movies
-#    5 /downloads
-
-# 2. 获取默认保存路径
+# 获取默认保存路径
 curl -c cookies.txt -b cookies.txt \
   "$QB_URL/api/v2/app/defaultSavePath"
 ```
 
-**推荐流程**:
-1. 先展示已有保存路径供用户选择
-2. 用户未指定时，推荐使用最常用的路径或默认路径
-3. 用户可指定新路径
+### 步骤 2: 询问用户保存位置
 
-### 添加种子
+使用 `AskUserQuestion` 工具，展示已有路径供用户选择：
+
+```
+问题: 下载文件保存到哪个目录？
+
+选项:
+- /m2/ani/番剧 (最常用)
+- /m2/movies
+- /downloads (默认)
+- 其他路径 (用户自定义)
+```
+
+### 步骤 3: 添加种子
+
+用户选择路径后，执行添加操作：
 
 ```bash
-# Magnet link
+# Magnet link（用户选择或指定的路径）
 curl -c cookies.txt -b cookies.txt \
-  -d "urls=magnet:?xt=urn:btih:xxxx&savepath=/downloads" \
+  -d "urls=magnet:?xt=urn:btih:xxxx" \
+  -d "savepath=$USER_SELECTED_PATH" \
   "$QB_URL/api/v2/torrents/add"
 
 # 带分类和标签
 curl -c cookies.txt -b cookies.txt \
   -d "urls=magnet:?xt=urn:btih:xxxx" \
-  -d "savepath=/downloads/movies" \
+  -d "savepath=$USER_SELECTED_PATH" \
   -d "category=movies" \
   -d "tags=hd,2024" \
   "$QB_URL/api/v2/torrents/add"
@@ -333,9 +339,13 @@ curl -c cookies.txt -b cookies.txt \
 # Torrent 文件
 curl -c cookies.txt -b cookies.txt \
   -F "torrents=@file.torrent" \
-  -d "savepath=/downloads" \
+  -d "savepath=$USER_SELECTED_PATH" \
   "$QB_URL/api/v2/torrents/add"
 ```
+
+---
+
+## 其他操作示例
 
 ### 获取种子列表
 
